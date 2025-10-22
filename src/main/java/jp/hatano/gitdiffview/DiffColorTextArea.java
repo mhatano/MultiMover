@@ -69,7 +69,7 @@ public class DiffColorTextArea extends JTextPane {
                     doc.insertString(doc.getLength(), line + "\n", addStyle);
                 } else if (line.startsWith("-")) {
                     doc.insertString(doc.getLength(), line + "\n", delStyle);
-                } else if (line.startsWith("@@") || line.startsWith("diff") || line.startsWith("index") || line.startsWith("---") || line.startsWith("+++")) {
+                } else if ( startsWithAnyOf(line,"@@","diff","index","---","+++") ) {
                     doc.insertString(doc.getLength(), line + "\n", headStyle);
                 } else {
                     doc.insertString(doc.getLength(), line + "\n", defaultStyle);
@@ -78,6 +78,15 @@ public class DiffColorTextArea extends JTextPane {
         } catch (BadLocationException e) {
             e.printStackTrace();
         }
+    }
+
+    private boolean startsWithAnyOf(String line, String... strings) {
+        for (String prefix : strings) {
+            if (line.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
     }
     
     @Override
@@ -99,7 +108,7 @@ public class DiffColorTextArea extends JTextPane {
                 String htmlText = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
                 Color fg = StyleConstants.getForeground(attr);
                 boolean bold = StyleConstants.isBold(attr);
-                String colorStr = fg != null ? String.format("#%02x%02x%02x", fg.getRed(), fg.getGreen(), fg.getBlue()) : null;
+                String colorStr = fg != null ? getColorString(fg) : null;
                 html.append("<span style='");
                 if (colorStr != null) html.append("color:" + colorStr + ";");
                 if (bold) html.append("font-weight:bold;");
@@ -117,12 +126,16 @@ public class DiffColorTextArea extends JTextPane {
     }
     
     void saveDiffColors(GitDiffViewApp gitDiffViewApp) {
-        String strAddColor = String.format("%d,%d,%d",gitDiffViewApp.addColor.getRed(), gitDiffViewApp.addColor.getGreen(), gitDiffViewApp.addColor.getBlue());
-        String strDelColor = String.format("%d,%d,%d",gitDiffViewApp.delColor.getRed(), gitDiffViewApp.delColor.getGreen(), gitDiffViewApp.delColor.getBlue());
-        String strHeadColor = String.format("%d,%d,%d",gitDiffViewApp.headColor.getRed(), gitDiffViewApp.headColor.getGreen(), gitDiffViewApp.headColor.getBlue());
+        String strAddColor  = getColorString(gitDiffViewApp.addColor);
+        String strDelColor  = getColorString(gitDiffViewApp.delColor);
+        String strHeadColor = getColorString(gitDiffViewApp.headColor);
         gitDiffViewApp.prefs.put(GitDiffViewApp.PREF_DIFF_ADD_COLOR, strAddColor);
         gitDiffViewApp.prefs.put(GitDiffViewApp.PREF_DIFF_DEL_COLOR, strDelColor);
         gitDiffViewApp.prefs.put(GitDiffViewApp.PREF_DIFF_HEAD_COLOR, strHeadColor);
+    }
+
+    private static String getColorString(Color color) {
+        return String.format("%d,%d,%d", color.getRed(), color.getGreen(), color.getBlue());
     }
     
     void showColorSchemeDialog(GitDiffViewApp gitDiffViewApp) {
